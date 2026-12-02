@@ -1,0 +1,47 @@
+const express = require("express"); 
+const mysql = require("mysql2/promise"); 
+ 
+const app = express(); 
+ 
+const dbConfig = { 
+  host: process.env.DB_HOST || "db", 
+  user: process.env.DB_USER || "user", 
+  password: process.env.DB_PASS || "password", 
+  database: process.env.DB_NAME || "mydb", 
+}; 
+ 
+app.get("/", async (req, res) => { 
+  try { 
+    const conn = await mysql.createConnection(dbConfig); 
+ 
+    await conn.execute(` 
+      CREATE TABLE IF NOT EXISTS visits ( 
+        id INT AUTO_INCREMENT PRIMARY KEY, 
+        count INT 
+      ) 
+    `); 
+ 
+    const [rows] = await conn.execute( 
+      "SELECT COUNT(*) AS total FROM visits" 
+    ); 
+ 
+    const count = rows[0].total; 
+ 
+    await conn.execute( 
+      "INSERT INTO visits(count) VALUES(?)", 
+      [count + 1] 
+    ); 
+ 
+    await conn.end(); 
+ 
+    res.send(`Visit Count: ${count + 1}`); 
+ 
+  } catch (err) { 
+    console.error(err); 
+    res.status(500).send("Database Error"); 
+  } 
+}); 
+ 
+app.listen(3000, "0.0.0.0", () => { 
+console.log("Server Started"); 
+});
